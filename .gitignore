@@ -1,0 +1,68 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# C extensions
+*.so
+
+# Distribution / packaging
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual Environments
+venv/
+.venv/
+ENV/
+env/
+
+# Environment Variables & Secrets
+.env
+*.pickle
+token.pickle
+client_secret.json
+credentials.json
+
+# Output and Temporary Media Directories
+output/
+story_audio/
+story_images/
+story_images_reels/
+downloads/
+temp/
+*.mp4
+*.mp3
+*.m4a
+*.srt
+*.wav
+stories_json.json
+background_music.mp3
+output_story.mp3
+video_with_audio.mp4
+video_with_subtitles.mp4
+output_video.mp4
+girl.jpeg
+
+# IDE & Editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+
+# PyTorch / Whisper model cache
+.cache/
