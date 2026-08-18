@@ -2,12 +2,20 @@
 Local Open-Source LLM Engine (7B / 8B Models).
 Loads models such as Qwen2.5-7B-Instruct, Llama-3.1-8B-Instruct, or Mistral-7B-Instruct
 using Hugging Face Transformers with 4-bit / 8-bit quantization for GPU execution.
+Zero authentication tokens required.
 """
 
+import os
+import warnings
 from typing import Optional, List, Dict
 import torch
 from config.settings import settings
 from src.utils.logger import logger
+
+# Suppress Hugging Face warnings
+os.environ["HF_HUB_DISABLE_SYMLINKS_WARNING"] = "1"
+os.environ["TOKENIZERS_PARALLELISM"] = "false"
+warnings.filterwarnings("ignore")
 
 
 class LocalLLMEngine:
@@ -32,20 +40,20 @@ class LocalLLMEngine:
         if LocalLLMEngine._pipeline is not None:
             return
 
+        import transformers
+        transformers.logging.set_verbosity_error()
         from transformers import AutoModelForCausalLM, AutoTokenizer, pipeline
 
         device = "cuda" if torch.cuda.is_available() else "cpu"
-        logger.info(f"Initializing Local LLM '{self.model_name}' on device: {device} (Quantization: {self.quantization})...")
+        logger.info(f"⚡ Initializing Local LLM '{self.model_name}' on {device} ({self.quantization} quantized)...")
 
         tokenizer = AutoTokenizer.from_pretrained(
             self.model_name,
-            token=settings.HUGGINGFACE_TOKEN or None,
             trust_remote_code=True
         )
 
         model_kwargs = {
-            "trust_remote_code": True,
-            "token": settings.HUGGINGFACE_TOKEN or None
+            "trust_remote_code": True
         }
 
         if device == "cuda":
@@ -58,8 +66,10 @@ class LocalLLMEngine:
                     bnb_4bit_compute_dtype=torch.float16
                 )
                 model_kwargs["quantization_config"] = bnb_config
+                model_kwargs["device_map"] = "auto"
             elif self.quantization == "8bit":
                 model_kwargs["load_in_8bit"] = True
+                model_kwargs["device_map"] = "auto"
             else:
                 model_kwargs["torch_dtype"] = torch.float16
                 model_kwargs["device_map"] = "auto"
@@ -76,10 +86,9 @@ class LocalLLMEngine:
         LocalLLMEngine._pipeline = pipeline(
             "text-generation",
             model=model,
-            tokenizer=tokenizer,
-            device_map="auto" if device == "cuda" and "quantization_config" not in model_kwargs else None
+            tokenizer=tokenizer
         )
-        logger.info(f"Local LLM '{self.model_name}' loaded successfully!")
+        logger.info(f"✅ Local LLM '{self.model_name}' loaded successfully!")
 
     def generate(self, prompt: str, max_new_tokens: int = settings.LOCAL_LLM_MAX_NEW_TOKENS) -> Optional[str]:
         """Generates text from prompt using chat templating."""
@@ -100,7 +109,7 @@ class LocalLLMEngine:
             else:
                 formatted_prompt = prompt
 
-            logger.debug("Generating response from Local 7B/8B LLM...")
+            logger.debug("Generating response from Local LLM...")
             outputs = pipe(
                 formatted_prompt,
                 max_new_tokens=max_new_tokens,

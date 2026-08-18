@@ -2,13 +2,19 @@
 Local Diffusion / Turbo Image Generation Engine.
 Loads local models such as SDXL-Turbo, SD-Turbo, or SDXL-Lightning
 using Hugging Face Diffusers for 1-4 step ultra-fast local image synthesis on GPU.
+Zero authentication tokens required.
 """
 
+import os
+import warnings
 from pathlib import Path
 from typing import Optional
 import torch
 from config.settings import settings
 from src.utils.logger import logger
+
+os.environ["HF_HUB_DISABLE_SYMLINKS_WARNING"] = "1"
+warnings.filterwarnings("ignore")
 
 
 class LocalDiffusionEngine:
@@ -33,26 +39,26 @@ class LocalDiffusionEngine:
         if LocalDiffusionEngine._pipeline is not None:
             return
 
+        import diffusers
+        diffusers.logging.set_verbosity_error()
         from diffusers import AutoPipelineForText2Image, DiffusionPipeline
 
         device = "cuda" if torch.cuda.is_available() else "cpu"
         dtype = torch.float16 if device == "cuda" else torch.float32
 
-        logger.info(f"Loading local image model '{self.model_id}' on {device} ({dtype})...")
+        logger.info(f"⚡ Loading local image model '{self.model_id}' on {device} ({dtype})...")
 
         try:
             pipe = AutoPipelineForText2Image.from_pretrained(
                 self.model_id,
                 torch_dtype=dtype,
-                variant="fp16" if dtype == torch.float16 else None,
-                token=settings.HUGGINGFACE_TOKEN or None
+                variant="fp16" if dtype == torch.float16 else None
             )
         except Exception as e:
-            logger.warning(f"AutoPipeline failed ({e}), loading standard DiffusionPipeline...")
+            logger.warning(f"AutoPipeline fallback: {e}")
             pipe = DiffusionPipeline.from_pretrained(
                 self.model_id,
-                torch_dtype=dtype,
-                token=settings.HUGGINGFACE_TOKEN or None
+                torch_dtype=dtype
             )
 
         pipe.to(device)
@@ -66,7 +72,7 @@ class LocalDiffusionEngine:
                 pass
 
         LocalDiffusionEngine._pipeline = pipe
-        logger.info(f"Local diffusion model '{self.model_id}' loaded successfully!")
+        logger.info(f"✅ Local diffusion model '{self.model_id}' loaded successfully!")
 
     def generate_image(
         self,
@@ -95,7 +101,7 @@ class LocalDiffusionEngine:
 
             output_path.parent.mkdir(parents=True, exist_ok=True)
             image.save(output_path)
-            logger.info(f"Local image successfully generated: {output_path.name}")
+            logger.info(f"✅ Local image saved: {output_path.name}")
             return True
         except Exception as e:
             logger.error(f"Local diffusion generation failed: {e}")

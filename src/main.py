@@ -1,18 +1,25 @@
 """
 CLI Entrypoint for Auto Shorts Generator.
 Usage:
-    # Run with default cloud APIs
-    python -m src.main --prompt "A boy helps a stray dog..."
-    
-    # Run fully local on Colab GPU with 7B/8B Open-Source LLM and SDXL-Turbo
+    # Run fully local on Colab GPU with 7B/8B Open-Source LLM and SDXL-Turbo (No tokens required)
     python -m src.main --local-models --prompt "A mysterious letter arrives..."
     
-    # Generate and Schedule YouTube Upload
-    python -m src.main --file input_story.txt --upload --schedule-date 2026-08-20
+    # Run with default cloud APIs
+    python -m src.main --prompt "A boy helps a stray dog..."
 """
 
-import argparse
+import os
 import sys
+import warnings
+
+# Suppress headless environment / audio driver warnings
+os.environ["SDL_AUDIODRIVER"] = "dummy"
+os.environ["AUDIODEV"] = "null"
+os.environ["HF_HUB_DISABLE_SYMLINKS_WARNING"] = "1"
+os.environ["TOKENIZERS_PARALLELISM"] = "false"
+warnings.filterwarnings("ignore")
+
+import argparse
 from pathlib import Path
 
 # Add project root to sys.path
@@ -50,7 +57,7 @@ def parse_args():
     parser.add_argument(
         "--local-models",
         action="store_true",
-        help="Enable both Local Open-Source 7B/8B LLM and Local Turbo Diffusion model."
+        help="Enable both Local Open-Source 7B/8B LLM and Local Turbo Diffusion model (No Tokens Required)."
     )
     parser.add_argument(
         "--local-llm",
@@ -120,9 +127,9 @@ def main():
     )
 
     if output_video and output_video.exists():
-        logger.info(f"Done! Video generated at: {output_video}")
+        logger.info(f"🎉 SUCCESS! Final Video generated at: {output_video}")
     else:
-        logger.error("Pipeline failed to produce final video.")
+        logger.error("❌ Pipeline failed to produce final video.")
         sys.exit(1)
 
 
