@@ -7,7 +7,6 @@ import json
 import urllib.parse
 from typing import Optional, Any, Dict
 import requests
-import google.generativeai as genai
 from config.settings import settings
 from src.utils.logger import logger
 
@@ -37,9 +36,10 @@ class LLMClient:
             self._init_gemini()
 
     def _init_gemini(self) -> None:
-        """Initialize Google Gemini SDK if API key is provided."""
+        """Initialize Google Gemini SDK lazily if API key is provided."""
         if settings.GOOGLE_API_KEY:
             try:
+                import google.generativeai as genai
                 genai.configure(api_key=settings.GOOGLE_API_KEY)
                 self.gemini_model = genai.GenerativeModel(settings.DEFAULT_GEMINI_MODEL)
                 self._gemini_configured = True
