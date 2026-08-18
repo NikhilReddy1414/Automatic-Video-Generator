@@ -28,12 +28,25 @@ class Settings:
     # API Keys
     GOOGLE_API_KEY: str = field(default_factory=lambda: os.getenv("GOOGLE_API_KEY", ""))
     OPENROUTER_API_KEY: str = field(default_factory=lambda: os.getenv("OPENROUTER_API_KEY", ""))
+    HUGGINGFACE_TOKEN: str = field(default_factory=lambda: os.getenv("HF_TOKEN", os.getenv("HUGGINGFACE_TOKEN", "")))
     TELEGRAM_BOT_TOKEN: str = field(default_factory=lambda: os.getenv("TELEGRAM_BOT_TOKEN", ""))
     TELEGRAM_CHAT_ID: str = field(default_factory=lambda: os.getenv("TELEGRAM_CHAT_ID", ""))
 
-    # LLM Settings
+    # LLM Settings (Cloud & Local)
     DEFAULT_GEMINI_MODEL: str = os.getenv("DEFAULT_GEMINI_MODEL", "gemini-2.0-flash")
     DEFAULT_OPENROUTER_MODEL: str = os.getenv("DEFAULT_OPENROUTER_MODEL", "mistralai/mistral-7b-instruct")
+    
+    # Local Open-Source 7B / 8B LLM Settings (Llama-3.1-8B, Qwen-2.5-7B, Mistral-7B)
+    USE_LOCAL_LLM: bool = os.getenv("USE_LOCAL_LLM", "false").lower() == "true"
+    LOCAL_LLM_MODEL: str = os.getenv("LOCAL_LLM_MODEL", "Qwen/Qwen2.5-7B-Instruct")
+    LOCAL_LLM_QUANTIZATION: str = os.getenv("LOCAL_LLM_QUANTIZATION", "4bit")  # '4bit', '8bit', or 'none'
+    LOCAL_LLM_MAX_NEW_TOKENS: int = 1024
+
+    # Local Diffusion / Turbo Image Model Settings (SDXL Turbo, SD-Turbo, Z-Image-Turbo)
+    USE_LOCAL_IMAGE_MODEL: bool = os.getenv("USE_LOCAL_IMAGE_MODEL", "false").lower() == "true"
+    LOCAL_IMAGE_MODEL: str = os.getenv("LOCAL_IMAGE_MODEL", "stabilityai/sdxl-turbo")
+    LOCAL_IMAGE_STEPS: int = int(os.getenv("LOCAL_IMAGE_STEPS", 2))
+    LOCAL_IMAGE_GUIDANCE_SCALE: float = float(os.getenv("LOCAL_IMAGE_GUIDANCE_SCALE", 0.0))
 
     # Voice / Audio Settings
     VOICE_NAME: str = os.getenv("VOICE_NAME", "en-US-ChristopherNeural")

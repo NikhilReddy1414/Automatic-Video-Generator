@@ -1,7 +1,7 @@
 """
 Automated Image Generation Engine.
-Supports browser automation (Selenium with Fooocus) as well as Pollinations / direct API endpoints.
-Includes verification retries and format normalization.
+Supports local Diffusion / Turbo models (SDXL-Turbo / SD-Turbo), browser automation,
+and direct API endpoints with verification retries and format normalization.
 """
 
 import os
@@ -18,12 +18,27 @@ from src.vision.formatter import ImageFormatter
 
 
 class ImageGenerator:
-    """Orchestrates image synthesis with automatic retries and fallback channels."""
+    """Orchestrates image synthesis with support for local models, APIs, and headless browser automation."""
 
-    def __init__(self, download_dir: Optional[Path] = None):
+    def __init__(self, download_dir: Optional[Path] = None, use_local: Optional[bool] = None):
         self.download_dir = download_dir or (settings.TEMP_DIR / "browser_downloads")
         self.download_dir.mkdir(parents=True, exist_ok=True)
         self.ref_image_path = settings.TEMP_DIR / "ref_placeholder.jpeg"
+        self.use_local = settings.USE_LOCAL_IMAGE_MODEL if use_local is None else use_local
+        self._local_diffusion_engine = None
+
+        if self.use_local:
+            self._init_local_diffusion()
+
+    def _init_local_diffusion(self) -> None:
+        """Initializes the local diffusers Turbo model engine."""
+        try:
+            from src.vision.local_image_gen import LocalDiffusionEngine
+            self._local_diffusion_engine = LocalDiffusionEngine()
+            logger.info("Local Diffusion engine initialized successfully.")
+        except Exception as e:
+            logger.warning(f"Could not load local diffusion model: {e}. Falling back to API/crawler.")
+            self.use_local = False
 
     def generate_all_images(self, prompts: List[str]) -> List[Path]:
         """
@@ -42,15 +57,24 @@ class ImageGenerator:
                 logger.warning(f"Generation failed for scene {i}. Generating color backdrop placeholder.")
                 self._generate_fallback_canvas(out_file, i)
 
-            # Apply vertical formatting
+            # Apply 9:16 vertical formatting
             ImageFormatter.convert_to_vertical(out_file, out_file)
             image_paths.append(out_file)
 
         return image_paths
 
     def _fetch_image_with_fallback(self, prompt: str, target_path: Path) -> bool:
-        """Tries API image endpoint first, falls back if needed."""
-        # 1. Try Pollinations AI Image Endpoint (Fast & Free)
+        """Tries Local Diffusion model first if enabled, then API, then Browser Crawler."""
+        # 1. Try Local Diffusion / Turbo Model
+        if self.use_local and self._local_diffusion_engine:
+            try:
+                logger.debug("Generating image with local Turbo diffusion model...")
+                if self._local_diffusion_engine.generate_image(prompt, target_path):
+                    return True
+            except Exception as e:
+                logger.warning(f"Local diffusion generation failed: {e}. Falling back to API.")
+
+        # 2. Try Pollinations AI Image Endpoint (Fast & Free API fallback)
         try:
             encoded_prompt = urllib.parse.quote(prompt)
             url = f"https://image.pollinations.ai/prompt/{encoded_prompt}?width=1080&height=1920&nologo=true&seed={int(time.time())}"
@@ -63,7 +87,7 @@ class ImageGenerator:
         except Exception as e:
             logger.warning(f"Pollinations image API failed ({e}). Attempting browser automation if configured...")
 
-        # 2. Try Selenium Headless Crawler (if Chrome / chromedriver is present)
+        # 3. Try Selenium Headless Crawler (if Chrome / chromedriver is present)
         try:
             return self._generate_via_selenium(prompt, target_path)
         except Exception as err:

@@ -4,8 +4,17 @@ requests>=2.31.0
 pydantic>=2.0.0
 pytz>=2024.1
 
-# AI & LLM
+# AI & LLM (Cloud & Local 7B/8B Open-Source Models)
 google-generativeai>=0.8.0
+transformers>=4.44.0
+accelerate>=0.33.0
+bitsandbytes>=0.43.0
+sentencepiece>=0.2.0
+
+# Local Diffusion & Image Generation Models
+diffusers>=0.30.0
+invisible-watermark>=0.2.0
+safetensors>=0.4.0
 
 # Audio Processing & TTS
 edge-tts>=6.1.0
@@ -25,6 +34,8 @@ numpy>=1.24.0
 # Speech to Text / Subtitles
 openai-whisper>=20231117
 torch>=2.0.0
+torchvision>=0.15.0
+torchaudio>=2.0.0
 
 # YouTube API & Authentication
 google-api-python-client>=2.100.0

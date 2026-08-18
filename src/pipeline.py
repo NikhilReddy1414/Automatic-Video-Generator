@@ -1,6 +1,7 @@
 """
 End-to-End Shorts Generation & Publishing Pipeline Orchestrator.
 Coordinates LLM -> TTS -> Vision -> Video -> Subtitles -> Music -> Upload.
+Supports both Cloud API and Local Open-Source GPU AI models.
 """
 
 from pathlib import Path
@@ -21,12 +22,16 @@ from src.uploader.youtube import YouTubeUploader
 class ShortsPipeline:
     """End-to-end automated video generation and publishing pipeline."""
 
-    def __init__(self):
-        self.llm_client = LLMClient()
+    def __init__(
+        self,
+        use_local_llm: Optional[bool] = None,
+        use_local_image: Optional[bool] = None
+    ):
+        self.llm_client = LLMClient(use_local=use_local_llm)
         self.story_gen = StoryGenerator(self.llm_client)
         self.tts = TTSEngine()
         self.prompt_builder = VisualPromptBuilder(self.llm_client)
-        self.image_gen = ImageGenerator()
+        self.image_gen = ImageGenerator(use_local=use_local_image)
         self.uploader = YouTubeUploader()
 
     def run(
@@ -39,10 +44,10 @@ class ShortsPipeline:
     ) -> Optional[Path]:
         """
         Executes complete production workflow:
-        1. LLM Story Transformation & Scene Breakdown
+        1. LLM Story Transformation & Scene Breakdown (Local 7B/8B or Gemini)
         2. Audio Voiceover Synthesis & Timing Calculation
-        3. Visual Prompting & AI Image Generation
-        4. Animated Video Segment Compilation
+        3. Visual Prompting & AI Image Generation (Local SDXL Turbo or Cloud)
+        4. Animated Video Segment Compilation with Ken Burns Zoom
         5. Speech Recognition & Subtitle Hard-burning
         6. Background Music Ducking & Mixing
         7. Automated YouTube Upload & Scheduling (Optional)

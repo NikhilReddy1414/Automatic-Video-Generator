@@ -1,6 +1,6 @@
 """
 LLM Client handling multi-provider routing and graceful fallback.
-Providers supported: Google Gemini, OpenRouter, Pollinations.
+Providers supported: Local 7B/8B Open-Source Models, Google Gemini, OpenRouter, Pollinations.
 """
 
 import json
@@ -13,11 +13,28 @@ from src.utils.logger import logger
 
 
 class LLMClient:
-    """Multi-provider LLM client with automatic failover."""
+    """Multi-provider LLM client with local open-source support and automatic failover."""
 
-    def __init__(self):
+    def __init__(self, use_local: Optional[bool] = None):
+        self.use_local = settings.USE_LOCAL_LLM if use_local is None else use_local
+        self._local_engine = None
         self._gemini_configured = False
-        self._init_gemini()
+
+        if self.use_local:
+            self._init_local_engine()
+        else:
+            self._init_gemini()
+
+    def _init_local_engine(self) -> None:
+        """Initializes local open-source model engine."""
+        try:
+            from src.llm.local_llm import LocalLLMEngine
+            self._local_engine = LocalLLMEngine()
+            logger.info("Local open-source LLM engine ready.")
+        except Exception as e:
+            logger.warning(f"Could not load local LLM engine: {e}. Falling back to cloud APIs.")
+            self.use_local = False
+            self._init_gemini()
 
     def _init_gemini(self) -> None:
         """Initialize Google Gemini SDK if API key is provided."""
@@ -34,11 +51,22 @@ class LLMClient:
     def generate(self, prompt: str) -> Optional[str]:
         """
         Executes generation with fallback strategy:
-        1. Google Gemini
-        2. OpenRouter API
-        3. Pollinations API (Free tier fallback)
+        1. Local 7B/8B Open-Source LLM (if enabled)
+        2. Google Gemini
+        3. OpenRouter API
+        4. Pollinations API (Free tier fallback)
         """
-        # 1. Try Gemini
+        # 1. Try Local Model if enabled
+        if self.use_local and self._local_engine:
+            try:
+                logger.debug("Generating response using Local open-source LLM...")
+                res = self._local_engine.generate(prompt)
+                if res and len(res) > 5:
+                    return res
+            except Exception as e:
+                logger.warning(f"Local LLM generation failed: {e}. Falling back to Cloud LLM.")
+
+        # 2. Try Gemini
         if self._gemini_configured:
             try:
                 logger.debug("Generating response with Google Gemini...")
@@ -48,7 +76,7 @@ class LLMClient:
             except Exception as e:
                 logger.warning(f"Gemini API request failed: {e}. Falling back to secondary provider.")
 
-        # 2. Try OpenRouter
+        # 3. Try OpenRouter
         if settings.OPENROUTER_API_KEY:
             try:
                 logger.debug("Attempting OpenRouter API call...")
@@ -58,7 +86,7 @@ class LLMClient:
             except Exception as e:
                 logger.warning(f"OpenRouter API request failed: {e}. Falling back to Pollinations.")
 
-        # 3. Try Pollinations
+        # 4. Try Pollinations
         return self._call_pollinations(prompt)
 
     def _call_openrouter(self, prompt: str) -> Optional[str]:

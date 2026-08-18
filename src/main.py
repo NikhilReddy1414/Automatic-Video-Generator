@@ -1,7 +1,13 @@
 """
 CLI Entrypoint for Auto Shorts Generator.
 Usage:
+    # Run with default cloud APIs
     python -m src.main --prompt "A boy helps a stray dog..."
+    
+    # Run fully local on Colab GPU with 7B/8B Open-Source LLM and SDXL-Turbo
+    python -m src.main --local-models --prompt "A mysterious letter arrives..."
+    
+    # Generate and Schedule YouTube Upload
     python -m src.main --file input_story.txt --upload --schedule-date 2026-08-20
 """
 
@@ -42,6 +48,21 @@ def parse_args():
         help="Path to a text file containing the input story."
     )
     parser.add_argument(
+        "--local-models",
+        action="store_true",
+        help="Enable both Local Open-Source 7B/8B LLM and Local Turbo Diffusion model."
+    )
+    parser.add_argument(
+        "--local-llm",
+        action="store_true",
+        help="Use Local Open-Source 7B/8B LLM (e.g. Qwen2.5-7B, Llama-3.1-8B) instead of cloud APIs."
+    )
+    parser.add_argument(
+        "--local-image",
+        action="store_true",
+        help="Use Local Diffusion / SDXL-Turbo model instead of API endpoints."
+    )
+    parser.add_argument(
         "--upload", "-u",
         action="store_true",
         help="Whether to upload the generated video to YouTube."
@@ -80,7 +101,16 @@ def main():
             logger.error(f"Specified story file not found: {story_file}")
             sys.exit(1)
 
-    pipeline = ShortsPipeline()
+    use_local_llm = args.local_models or args.local_llm
+    use_local_image = args.local_models or args.local_image
+
+    if use_local_llm or use_local_image:
+        logger.info(f"🚀 Running with Local Models: [LLM: {use_local_llm}] [Image: {use_local_image}]")
+
+    pipeline = ShortsPipeline(
+        use_local_llm=use_local_llm,
+        use_local_image=use_local_image
+    )
     output_video = pipeline.run(
         seed_transcript=seed_story,
         schedule_date=args.schedule_date,
