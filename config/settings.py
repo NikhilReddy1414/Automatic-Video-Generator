@@ -36,13 +36,13 @@ class Settings:
     DEFAULT_GEMINI_MODEL: str = os.getenv("DEFAULT_GEMINI_MODEL", "gemini-2.0-flash")
     DEFAULT_OPENROUTER_MODEL: str = os.getenv("DEFAULT_OPENROUTER_MODEL", "mistralai/mistral-7b-instruct")
     
-    # Local Open-Source 7B / 8B LLM Settings (Llama-3.1-8B, Qwen-2.5-7B, Mistral-7B)
+    # Local Open-Source 7B / 8B LLM Settings (Qwen-2.5-7B, Llama-3.1-8B, Mistral-7B)
     USE_LOCAL_LLM: bool = os.getenv("USE_LOCAL_LLM", "false").lower() == "true"
     LOCAL_LLM_MODEL: str = os.getenv("LOCAL_LLM_MODEL", "Qwen/Qwen2.5-7B-Instruct")
-    LOCAL_LLM_QUANTIZATION: str = os.getenv("LOCAL_LLM_QUANTIZATION", "4bit")  # '4bit', '8bit', or 'none'
+    LOCAL_LLM_QUANTIZATION: str = os.getenv("LOCAL_LLM_QUANTIZATION", "4bit")
     LOCAL_LLM_MAX_NEW_TOKENS: int = 1024
 
-    # Local Diffusion / Turbo Image Model Settings (SDXL Turbo, SD-Turbo, Z-Image-Turbo)
+    # Local Diffusion / Turbo Image Model Settings (SDXL Turbo, SD-Turbo)
     USE_LOCAL_IMAGE_MODEL: bool = os.getenv("USE_LOCAL_IMAGE_MODEL", "false").lower() == "true"
     LOCAL_IMAGE_MODEL: str = os.getenv("LOCAL_IMAGE_MODEL", "stabilityai/sdxl-turbo")
     LOCAL_IMAGE_STEPS: int = int(os.getenv("LOCAL_IMAGE_STEPS", 2))
@@ -61,10 +61,17 @@ class Settings:
     BACKGROUND_COLOR: tuple = (0, 0, 0)
     MAX_WORKERS: int = 4
 
-    # Subtitles
-    WHISPER_MODEL_SIZE: str = os.getenv("WHISPER_MODEL_SIZE", "base")  # 'base', 'small', 'medium', 'large'
-    SUBTITLE_WORDS_PER_GROUP: int = 3
-    SUBTITLE_FONT_SIZE: int = 12
+    # Stylish Subtitles Settings (Bottom-Middle Safe Zone & Fast Word Pacing)
+    WHISPER_MODEL_SIZE: str = os.getenv("WHISPER_MODEL_SIZE", "base")
+    SUBTITLE_WORDS_PER_GROUP: int = int(os.getenv("SUBTITLE_WORDS_PER_GROUP", 2))  # 1-2 words per line
+    SUBTITLE_FONT_NAME: str = os.getenv("SUBTITLE_FONT_NAME", "Arial Black")
+    SUBTITLE_FONT_SIZE: int = int(os.getenv("SUBTITLE_FONT_SIZE", 18))
+    SUBTITLE_ALIGNMENT: int = 2  # 2 = Bottom-Middle
+    SUBTITLE_MARGIN_V: int = int(os.getenv("SUBTITLE_MARGIN_V", 150))
+    SUBTITLE_PRIMARY_COLOR: str = "&H00FFFFFF"  # White
+    SUBTITLE_OUTLINE_COLOR: str = "&H00000000"  # Thick Black Border
+    SUBTITLE_OUTLINE_WIDTH: float = 3.5
+    SUBTITLE_SHADOW_DEPTH: float = 2.0
 
     # YouTube Upload Settings
     YOUTUBE_CLIENT_SECRETS_FILE: Path = field(

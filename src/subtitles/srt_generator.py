@@ -1,20 +1,50 @@
 """
-SRT Generator and Subtitle Burner.
-Formats word chunks into standard SRT files and burns styled captions into video using FFmpeg.
-Optimized for YouTube Shorts / Reels with uppercase viral typography and lower safe-zone placement.
+Stylish SRT Generator and Subtitle Burner.
+Formats fast word chunks (1-2 words/line) into standard SRT files and burns
+bold, bottom-middle viral subtitles into video using FFmpeg.
 """
 
 from datetime import timedelta
 from pathlib import Path
-from typing import List, Dict, Any, Union
+from typing import List, Dict, Any, Union, Optional
 import ffmpeg
 from config.settings import settings
 from src.utils.logger import logger
 from src.subtitles.transcriber import SpeechTranscriber
 
 
+class SubtitleStyles:
+    """Preset subtitle typography styles for Shorts & Reels."""
+
+    VIRAL_WHITE = {
+        "FontName": settings.SUBTITLE_FONT_NAME,
+        "Bold": 1,
+        "FontSize": settings.SUBTITLE_FONT_SIZE,
+        "PrimaryColour": "&H00FFFFFF",  # Pure White
+        "OutlineColour": "&H00000000",  # Jet Black Border
+        "BorderStyle": 1,
+        "Outline": settings.SUBTITLE_OUTLINE_WIDTH,
+        "Shadow": settings.SUBTITLE_SHADOW_DEPTH,
+        "Alignment": settings.SUBTITLE_ALIGNMENT,  # 2 = Bottom-Middle
+        "MarginV": settings.SUBTITLE_MARGIN_V     # Safe Zone above UI
+    }
+
+    NEON_YELLOW = {
+        "FontName": settings.SUBTITLE_FONT_NAME,
+        "Bold": 1,
+        "FontSize": settings.SUBTITLE_FONT_SIZE,
+        "PrimaryColour": "&H0000FFFF",  # Neon Yellow
+        "OutlineColour": "&H00000000",
+        "BorderStyle": 1,
+        "Outline": settings.SUBTITLE_OUTLINE_WIDTH,
+        "Shadow": settings.SUBTITLE_SHADOW_DEPTH,
+        "Alignment": settings.SUBTITLE_ALIGNMENT,
+        "MarginV": settings.SUBTITLE_MARGIN_V
+    }
+
+
 class SubtitleManager:
-    """Manages subtitle timing generation, SRT formatting, and FFmpeg video burning."""
+    """Manages subtitle timing generation, word pacing, and FFmpeg video burning."""
 
     @staticmethod
     def format_timestamp(seconds: float) -> str:
@@ -27,7 +57,7 @@ class SubtitleManager:
 
     @staticmethod
     def group_words(words: List[str], group_size: int = settings.SUBTITLE_WORDS_PER_GROUP) -> List[List[str]]:
-        """Groups words into small conversational chunks (2-3 words)."""
+        """Groups words into fast, punchy conversational chunks (1-2 words)."""
         groups = []
         current = []
         for word in words:
@@ -76,7 +106,7 @@ class SubtitleManager:
         with open(output_srt_path, "w", encoding="utf-8") as f:
             f.write("\n".join(srt_entries))
 
-        logger.info(f"Generated SRT file with {entry_idx - 1} entries at {output_srt_path}.")
+        logger.info(f"Generated stylish SRT with {entry_idx - 1} entries at {output_srt_path}.")
         return output_srt_path
 
     @classmethod
@@ -85,23 +115,20 @@ class SubtitleManager:
         video_path: Path,
         srt_path: Path,
         output_path: Path,
+        style_preset: Optional[Dict[str, Any]] = None,
         use_gpu: bool = False
     ) -> Path:
         """
-        Burns modern, bold viral subtitles directly into the video stream via FFmpeg.
-        Placed in the lower safe-zone (Alignment=2 / bottom center, MarginV=170) to avoid covering faces.
+        Burns stylish, bottom-middle viral subtitles directly into the video stream via FFmpeg.
         """
-        logger.info(f"Burning styled subtitles from {srt_path.name} into {video_path.name}...")
+        logger.info(f"Burning stylish bottom-middle subtitles from {srt_path.name} into {video_path.name}...")
         srt_filter_path = str(srt_path.resolve()).replace("\\", "/").replace(":", "\\:")
         
-        # Viral Shorts Typography: Bold Arial / Impact style, crisp white text, heavy black outline, drop shadow, bottom-center safe zone
-        video_filter = (
-            f"subtitles='{srt_filter_path}':force_style="
-            f"'FontName=Arial,Bold=1,FontSize=15,PrimaryColour=&H00FFFFFF,"
-            f"OutlineColour=&H00000000,BorderStyle=1,Outline=2.8,Shadow=1.8,"
-            f"Alignment=2,MarginV=170'"
-        )
+        style = style_preset or SubtitleStyles.VIRAL_WHITE
+        style_elements = [f"{k}={v}" for k, v in style.items()]
+        style_str = ",".join(style_elements)
 
+        video_filter = f"subtitles='{srt_filter_path}':force_style='{style_str}'"
         vcodec = "h264_nvenc" if use_gpu else "libx264"
 
         try:
@@ -114,11 +141,11 @@ class SubtitleManager:
                 threads=settings.MAX_WORKERS
             )
             ffmpeg.run(stream, overwrite_output=True, capture_stdout=True, capture_stderr=True)
-            logger.info(f"Subtitled video generated at {output_path}.")
+            logger.info(f"✅ Video with stylish bottom-middle captions generated at {output_path}.")
             return output_path
         except ffmpeg.Error as e:
             if use_gpu:
                 logger.warning("GPU encoding failed. Falling back to CPU...")
-                return cls.burn_subtitles(video_path, srt_path, output_path, use_gpu=False)
+                return cls.burn_subtitles(video_path, srt_path, output_path, style_preset=style, use_gpu=False)
             logger.error(f"FFmpeg subtitle burning failed: {e.stderr.decode('utf8', errors='ignore') if e.stderr else e}")
             return video_path
