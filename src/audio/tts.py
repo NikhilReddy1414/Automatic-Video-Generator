@@ -1,6 +1,6 @@
 """
 Text-to-Speech (TTS) engine using Edge-TTS.
-Generates realistic voice narration per scene and concatenates them.
+Generates realistic voice narration per scene with fast, punchy pacing for YouTube Shorts.
 """
 
 import asyncio
@@ -15,12 +15,13 @@ from src.utils.logger import logger
 class TTSEngine:
     """Async voice generation and audio assembly engine."""
 
-    def __init__(self, voice: str = settings.VOICE_NAME):
+    def __init__(self, voice: str = settings.VOICE_NAME, rate: str = "+12%"):
         self.voice = voice
+        self.rate = rate
 
     async def _synthesize_clip(self, text: str, output_path: Path) -> None:
-        """Synthesize single audio clip asynchronously."""
-        communicate = edge_tts.Communicate(text, self.voice)
+        """Synthesize single audio clip asynchronously with optimized pacing."""
+        communicate = edge_tts.Communicate(text, self.voice, rate=self.rate)
         await communicate.save(str(output_path))
 
     def generate_scene_audio(self, scenes_dict: Dict[str, Any]) -> Tuple[Path, List[float]]:

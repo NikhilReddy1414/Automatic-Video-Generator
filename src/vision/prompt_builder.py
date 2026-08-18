@@ -1,12 +1,15 @@
 """
 Prompt Builder for Visual Generation.
-Extracts character descriptors and builds tailored, Pixar-style scene prompts.
+Extracts character descriptors and builds tailored, Pixar 3D animated scene prompts
+with strong global style anchoring for consistency across all scenes.
 """
 
 from typing import Dict, Any, List
 from src.utils.logger import logger
 from src.llm.client import LLMClient
 from src.llm.prompts import get_character_extraction_prompt, get_scene_image_prompt
+
+STYLE_ANCHOR = "Pixar 3D animation style, Disney character design, expressive emotions, vibrant warm volumetric lighting, cinematic 8k render, octane render"
 
 
 class VisualPromptBuilder:
@@ -25,13 +28,13 @@ class VisualPromptBuilder:
             characters = {
                 "character_1": {
                     "name": "protagonist",
-                    "description": "expressive eyes, relatable casual clothing"
+                    "description": "expressive animated eyes, Pixar character styling"
                 }
             }
         return characters
 
     def build_scene_prompts(self, scenes_dict: Dict[str, Any]) -> List[str]:
-        """Generates image prompts for each scene in sequential order."""
+        """Generates image prompts for each scene in sequential order with anchored style."""
         sorted_keys = sorted(scenes_dict.keys(), key=lambda x: int(x.split("_")[1]) if "_" in x else 0)
         full_story = " ".join([scenes_dict[k].get("script", "") for k in sorted_keys])
 
@@ -45,9 +48,13 @@ class VisualPromptBuilder:
             prompt_text = self.llm.generate(gen_prompt)
 
             if not prompt_text or len(prompt_text) < 10:
-                prompt_text = f"{script[:60]}, Pixar 3D animation style, detailed, volumetric lighting"
+                prompt_text = f"{script[:70]}, {STYLE_ANCHOR}"
+            else:
+                # Ensure the global style anchor is appended to maintain visual coherence
+                if "pixar" not in prompt_text.lower():
+                    prompt_text = f"{prompt_text}, {STYLE_ANCHOR}"
 
             prompts.append(prompt_text.strip())
-            logger.info(f"Visual prompt {i}/{len(sorted_keys)} prepared.")
+            logger.info(f"Visual prompt {i}/{len(sorted_keys)} anchored.")
 
         return prompts

@@ -1,6 +1,7 @@
 """
 SRT Generator and Subtitle Burner.
 Formats word chunks into standard SRT files and burns styled captions into video using FFmpeg.
+Optimized for YouTube Shorts / Reels with uppercase viral typography and lower safe-zone placement.
 """
 
 from datetime import timedelta
@@ -26,7 +27,7 @@ class SubtitleManager:
 
     @staticmethod
     def group_words(words: List[str], group_size: int = settings.SUBTITLE_WORDS_PER_GROUP) -> List[List[str]]:
-        """Groups words into small conversational chunks (3-4 words)."""
+        """Groups words into small conversational chunks (2-3 words)."""
         groups = []
         current = []
         for word in words:
@@ -41,7 +42,7 @@ class SubtitleManager:
     @classmethod
     def generate_srt(cls, audio_path: Path, output_srt_path: Path) -> Path:
         """
-        Runs Whisper transcription and produces dynamic, word-grouped SRT captions.
+        Runs Whisper transcription and produces dynamic, uppercase word-grouped SRT captions.
         """
         transcription = SpeechTranscriber.transcribe(audio_path)
         srt_entries = []
@@ -65,7 +66,8 @@ class SubtitleManager:
 
                 t_start_str = cls.format_timestamp(start_time)
                 t_end_str = cls.format_timestamp(end_time)
-                content = " ".join(group)
+                # Uppercase for viral retention
+                content = " ".join(group).upper()
 
                 srt_entries.append(f"{entry_idx}\n{t_start_str} --> {t_end_str}\n{content}\n")
                 entry_idx += 1
@@ -86,12 +88,19 @@ class SubtitleManager:
         use_gpu: bool = False
     ) -> Path:
         """
-        Burns styled subtitles directly into the video stream via FFmpeg.
+        Burns modern, bold viral subtitles directly into the video stream via FFmpeg.
+        Placed in the lower safe-zone (Alignment=2 / bottom center, MarginV=170) to avoid covering faces.
         """
-        logger.info(f"Burning subtitles from {srt_path.name} into {video_path.name}...")
-        # Clean relative path for FFmpeg filter
+        logger.info(f"Burning styled subtitles from {srt_path.name} into {video_path.name}...")
         srt_filter_path = str(srt_path.resolve()).replace("\\", "/").replace(":", "\\:")
-        video_filter = f"subtitles='{srt_filter_path}':force_style='Bold=1,Alignment=10,FontSize={settings.SUBTITLE_FONT_SIZE},PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,BorderStyle=3,Outline=2'"
+        
+        # Viral Shorts Typography: Bold Arial / Impact style, crisp white text, heavy black outline, drop shadow, bottom-center safe zone
+        video_filter = (
+            f"subtitles='{srt_filter_path}':force_style="
+            f"'FontName=Arial,Bold=1,FontSize=15,PrimaryColour=&H00FFFFFF,"
+            f"OutlineColour=&H00000000,BorderStyle=1,Outline=2.8,Shadow=1.8,"
+            f"Alignment=2,MarginV=170'"
+        )
 
         vcodec = "h264_nvenc" if use_gpu else "libx264"
 
@@ -112,5 +121,4 @@ class SubtitleManager:
                 logger.warning("GPU encoding failed. Falling back to CPU...")
                 return cls.burn_subtitles(video_path, srt_path, output_path, use_gpu=False)
             logger.error(f"FFmpeg subtitle burning failed: {e.stderr.decode('utf8', errors='ignore') if e.stderr else e}")
-            # If burning fails, copy original
             return video_path
